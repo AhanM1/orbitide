@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Machine-specific recordings and generated results
+data/
+results/
+*.wav
+!assets/**/*.wav
+
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
