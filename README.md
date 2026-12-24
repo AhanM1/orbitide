@@ -54,6 +54,8 @@ The `sounddevice` wheel bundles PortAudio, so you don't need Homebrew.
 
 If it passes, the channel map is verified and we move on to chirp generation, synthetic offset recovery and seat recording. If it fails, write down exactly what you heard (for example, "B silent", "both segments came from A" or "audio cut out after 2 s") before trying anything else. See *Fallback decision* in the architecture doc.
 
+The command exits with 0 if it played cleanly (or was a dry run), 1 if the Mac reported a buffer problem while playing, and 2 if it could not run. A 0 does not rule out Bluetooth dropouts, which the Mac can't see, so listen for gaps.
+
 Useful variants:
 
 - Use `--speaker A=1 --speaker B=3` to check that each speaker's left channel alone still drives the whole speaker. Some speakers play only one side.

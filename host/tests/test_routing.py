@@ -114,3 +114,38 @@ def test_amplitude_cap():
     cmap = build_channel_map(["A=1", "B=2"])
     with pytest.raises(ValueError, match="amplitude"):
         build_routing_pattern(cmap, 2, SR, amplitude=0.9)
+
+
+@pytest.mark.parametrize("beeps", [0, -1, -5])
+def test_rejects_impossible_beep_counts(beeps):
+    cmap = build_channel_map(["A=1", "B=2"])
+    with pytest.raises(ValueError, match="beeps"):
+        build_routing_pattern(cmap, 2, SR, beeps=beeps)
+
+
+@pytest.mark.parametrize("samplerate", [0, -48_000])
+def test_rejects_non_positive_samplerate(samplerate):
+    cmap = build_channel_map(["A=1", "B=2"])
+    with pytest.raises(ValueError, match="sample rate"):
+        build_routing_pattern(cmap, 2, samplerate)
+
+
+def test_rejects_samplerate_too_low_for_the_pitches():
+    # A 330 Hz tone needs more than 660 samples/s, or it plays as a different pitch.
+    cmap = build_channel_map(["A=1", "B=2"])
+    with pytest.raises(ValueError, match="sample rate"):
+        build_routing_pattern(cmap, 2, 660)
+
+
+@pytest.mark.parametrize("amplitude", [0, -0.1, 0.51, float("nan"), float("inf")])
+def test_rejects_unsafe_or_meaningless_amplitude(amplitude):
+    cmap = build_channel_map(["A=1", "B=2"])
+    with pytest.raises(ValueError, match="amplitude"):
+        build_routing_pattern(cmap, 2, SR, amplitude=amplitude)
+
+
+def test_single_beep_is_the_smallest_valid_pattern():
+    cmap = build_channel_map(["A=1", "B=2"])
+    pat = build_routing_pattern(cmap, 2, SR, beeps=1)
+    assert all(s.stop > s.start for s in pat.segments)
+    assert all(np.any(pat.buffer[s.start : s.stop]) for s in pat.segments)

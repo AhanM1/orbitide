@@ -53,6 +53,23 @@ def _beep(n: int, freq: float, samplerate: int, amplitude: float, fade: int) -> 
     return tone
 
 
+def validate_settings(cmap: ChannelMap, samplerate: int, amplitude: float, beeps: int) -> None:
+    """Refuse settings that would make the test meaningless or unsafe."""
+    if not 0 < amplitude <= MAX_AMPLITUDE:
+        raise ValueError(f"amplitude must be in (0, {MAX_AMPLITUDE}], got {amplitude}")
+    if beeps < 1:
+        raise ValueError(f"beeps must be at least 1, got {beeps}")
+    if len(cmap.labels) > len(DEFAULT_PITCHES_HZ):
+        raise ValueError(f"at most {len(DEFAULT_PITCHES_HZ)} speakers supported")
+    # A tone needs more than two samples per cycle (the Nyquist limit). With fewer,
+    # it plays as a different, lower pitch, so the ear test would mislead.
+    highest = max(DEFAULT_PITCHES_HZ[: len(cmap.labels)])
+    if samplerate <= 2 * highest:
+        raise ValueError(
+            f"sample rate must be above {2 * highest:.0f} Hz to play these tones, got {samplerate}"
+        )
+
+
 def build_routing_pattern(
     cmap: ChannelMap,
     device_channels: int,
@@ -64,10 +81,7 @@ def build_routing_pattern(
     segment_gap_s: float = 1.0,
 ) -> RoutingPattern:
     """Return the full multichannel buffer plus segment timing metadata."""
-    if not 0 < amplitude <= MAX_AMPLITUDE:
-        raise ValueError(f"amplitude must be in (0, {MAX_AMPLITUDE}], got {amplitude}")
-    if len(cmap.labels) > len(DEFAULT_PITCHES_HZ):
-        raise ValueError(f"at most {len(DEFAULT_PITCHES_HZ)} speakers supported")
+    validate_settings(cmap, samplerate, amplitude, beeps)
     cmap.validate_against(device_channels)
 
     pitches = {label: DEFAULT_PITCHES_HZ[i] for i, label in enumerate(cmap.labels)}
