@@ -8,6 +8,7 @@ A CS + Music portfolio project. See [docs/architecture.md](docs/architecture.md)
 host/   Mac host: Python package `orbitide`, CLI, tests
 ios/    iPhone client (Stage 2+)
 docs/   architecture and experiment notes
+planning/   plan, loop rules and build rules
 ```
 
 **Status: Stage 1. Mac-only routing.** Commands available: `orbitide devices` and `orbitide routing-test`.
