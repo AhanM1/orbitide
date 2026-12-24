@@ -2,6 +2,8 @@
 
     orbitide devices
     orbitide routing-test --device "Orbitide Pair" --speaker A=1,2 --speaker B=3,4
+
+Exit codes: 0 = played cleanly (or dry run), 1 = played but faulty, 2 = could not run.
 """
 
 from __future__ import annotations
@@ -10,7 +12,11 @@ import argparse
 import sys
 
 from .channel_map import ChannelMapError, build_channel_map
-from .routing_pattern import MAX_AMPLITUDE, build_routing_pattern
+from .routing_pattern import MAX_AMPLITUDE, build_routing_pattern, validate_settings
+
+
+def _warn(message: str) -> None:
+    print(f"warning: {message}", file=sys.stderr)
 
 
 def cmd_devices(args: argparse.Namespace) -> int:
@@ -35,12 +41,23 @@ def cmd_routing_test(args: argparse.Namespace) -> int:
     cmap = build_channel_map(args.speaker)
 
     dev = resolve_output_device(args.device)
-    sr = args.samplerate or int(dev.default_samplerate)
+    default_sr = int(dev.default_samplerate)
+    sr = default_sr if args.samplerate is None else args.samplerate
     print(f"device   : [{dev.index}] {dev.name} ({dev.hostapi})")
     print(f"channels : {dev.max_output_channels} output, opening all of them @ {sr} Hz")
     print(f"mapping  : {cmap.describe()}")
 
+    # Impossible input stops here, before the device is opened.
     cmap.validate_against(dev.max_output_channels)
+    validate_settings(cmap, sr, args.amplitude, args.beeps)
+
+    # Odd input still runs, but could mislead.
+    if sr != default_sr:
+        _warn(f"using {sr} Hz, but the device default is {default_sr} Hz; macOS may convert it")
+    for label, chans in cmap.speakers.items():
+        if len(chans) == 1:
+            _warn(f"speaker {label!r} uses one channel; part of a stereo speaker may stay silent")
+
     check_output(dev, dev.max_output_channels, sr)
 
     pattern = build_routing_pattern(
@@ -59,7 +76,11 @@ def cmd_routing_test(args: argparse.Namespace) -> int:
         return 0
 
     status = play_blocking(dev, pattern.buffer, sr)
-    print(f"\ndone. stream status: {status or 'no underruns/overruns reported'}")
+    if status:
+        print(f"\nFAILED: audio buffer problem during playback: {status}. Run it again.",
+              file=sys.stderr)
+        return 1
+    print("\ndone. no underruns/overruns reported")
     return 0
 
 

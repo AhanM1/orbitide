@@ -47,11 +47,11 @@ def resolve_output_device(selector: str) -> OutputDevice:
     sd = _sd()
     key: int | str = int(selector) if selector.strip().isdigit() else selector
     try:
-        info = sd.query_devices(key)
+        # kind="output" matters: a Bluetooth speaker with a mic is listed twice under
+        # one name, and a plain name search would call that ambiguous.
+        info = sd.query_devices(key, kind="output")
     except (ValueError, sd.PortAudioError) as e:
         raise DeviceError(f"device {selector!r}: {e}. Run `orbitide devices` to see choices.") from e
-    if info["max_output_channels"] < 1:
-        raise DeviceError(f"device {selector!r} ({info['name']}) has no output channels")
     return OutputDevice(
         index=info["index"],
         name=info["name"],
@@ -73,8 +73,15 @@ def check_output(device: OutputDevice, channels: int, samplerate: int) -> None:
 
 
 def play_blocking(device: OutputDevice, buffer: np.ndarray, samplerate: int) -> str | None:
-    """Play a (frames, channels) buffer through one output stream; return any xrun status."""
+    """Play a (frames, channels) buffer through one output stream; return any xrun status.
+
+    An "xrun" is a buffer problem: the Mac ran out of audio to send, causing a gap.
+    It covers the Mac side only; a Bluetooth dropout after that is not reported.
+    """
     sd = _sd()
-    sd.play(buffer, samplerate=samplerate, device=device.index, blocking=False)
-    status = sd.wait()
+    try:
+        sd.play(buffer, samplerate=samplerate, device=device.index, blocking=False)
+        status = sd.wait()
+    except (ValueError, sd.PortAudioError) as e:  # e.g. the speaker disconnected
+        raise DeviceError(f"playback on {device.name!r} failed: {e}") from e
     return str(status) if status else None
