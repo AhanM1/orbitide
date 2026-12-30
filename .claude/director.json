@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "setup": "cd host && python3 -m venv .venv && .venv/bin/python -m pip install -q -e '.[dev]'",
+  "check": "cd host && .venv/bin/python -m pytest -q",
+  "check_fast": "cd host && .venv/bin/python -m pytest -q -x",
+  "acceptance_paths": ["host/tests/acceptance"]
+}
