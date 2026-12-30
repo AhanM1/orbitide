@@ -23,3 +23,5 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Lets tests/ and tests/acceptance/ each have a file with the same name.
+addopts = "--import-mode=importlib"
