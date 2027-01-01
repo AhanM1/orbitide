@@ -17,3 +17,7 @@ results/
 .DS_Store
 xcuserdata/
 DerivedData/
+
+# Claude Code, per machine
+.claude/worktrees/
+.claude/settings.local.json
